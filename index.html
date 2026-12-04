@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Finanza</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Finanza">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#2F5BEA">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#F3F5F7;--surf:#fff;--ink:#16202A;--mute:#6B7885;--line:#DDE2E7;--acc:#2F5BEA;--pos:#12805C;--neg:#C23B3B;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#10161C;--surf:#171F27;--ink:#E7ECF1;--mute:#8E9BA8;--line:#27323D;--acc:#7F9BFF;--pos:#3DC795;--neg:#FF7B7B}}
+:root[data-theme=dark]{--bg:#10161C;--surf:#171F27;--ink:#E7ECF1;--mute:#8E9BA8;--line:#27323D;--acc:#7F9BFF;--pos:#3DC795;--neg:#FF7B7B}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.45 Manrope,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:520px;margin:0 auto;padding:18px 16px 96px}
+h1{font-size:13px;font-weight:600;color:var(--mute);margin:0 0 2px}
+h2{font-size:16px;font-weight:800;margin:28px 0 10px}
+.big{font-size:34px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.pos{color:var(--pos)}.neg{color:var(--neg)}.mute{color:var(--mute)}.sm{font-size:13px}
+.sample{display:inline-block;font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:1px 10px;margin-bottom:10px}
+.seg{display:inline-flex;background:var(--line);border-radius:10px;padding:2px;gap:2px;margin:6px 0}
+.seg button{border:0;background:none;color:var(--mute);font:600 13px Manrope,system-ui;padding:6px 12px;border-radius:8px}
+.seg button.on{background:var(--surf);color:var(--ink)}
+.row{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
+.row .g{flex:1;min-width:0}.row .r{text-align:right}
+.dot{width:10px;height:10px;border-radius:3px;flex:none}
+.card{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
+.grid b{display:block;font-size:16px}
+label{display:block;font-size:12px;color:var(--mute);margin:8px 0 3px}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:9px 10px}
+textarea{min-height:110px;font-size:12px}
+.btn{width:100%;margin-top:12px;border:0;border-radius:10px;background:var(--acc);color:#fff;font:700 15px Manrope,system-ui;padding:11px}
+:root[data-theme=dark] .btn{color:#10161C}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .btn{color:#10161C}}
+.btn.ghost{background:none;color:var(--acc);border:1px solid var(--line)}
+.back{border:0;background:none;color:var(--acc);font:600 14px Manrope,system-ui;padding:0 0 8px}
+.bar{height:6px;background:var(--line);border-radius:3px;position:relative;margin-top:6px}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:3px}
+.bar u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--surf);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;border:0;background:none;color:var(--mute);font:600 13px Manrope,system-ui;padding:14px 0 12px;border-top:3px solid transparent}
+nav button.on{color:var(--ink);border-top-color:var(--acc)}
+.num{width:90px;display:inline-block;padding:5px 8px;text-align:right}
+</style></head><body><main id="app"></main>
+<nav id="nav"></nav>
+<script>
+const $=s=>document.querySelector(s);
+const eur=n=>n.toLocaleString('it-IT',{style:'currency',currency:'EUR'});
+const eur0=n=>n.toLocaleString('it-IT',{style:'currency',currency:'EUR',maximumFractionDigits:0});
+const pct=n=>(n>=0?'+':'')+(n*100).toFixed(2).replace('.',',')+'%';
+const pc=n=>n.toFixed(1).replace('.',',')+'%';
+const cls=n=>n>=0?'pos':'neg';
+const dm=d=>d.slice(8)+'/'+d.slice(5,7);
+const COL=['#2F5BEA','#E8B100','#17A589','#8B5CF6','#E5527D','#64748B'];
+let S=load(),tab='home',view=null,reg='agg',per='3m',mode='abs',grp='t',delAsk=0,ed=0;
+
+function sample(){
+  const H=[['a','Vanguard FTSE All-World','VWCE','IE00BK5BQT80','Azionario globale',45,118,.005,1],
+   ['b','Poste Italiane','PST','IT0003796171','Azionario Italia',15,17.4,.006,2],
+   ['c','EssilorLuxottica','EL','FR0000121667','Azionario Europa',15,258,.003,3],
+   ['d','iShares Euro Govt Bond','SEGA','IE00B4WXJJ64','Obbligazionario',20,98,.0005,4],
+   ['e','Xetra-Gold','4GLD','DE000A0S9GB0','Materie prime',5,88,.005,5]];
+  const dates=[...Array(60)].map((_,i)=>new Date(Date.UTC(2025,9,10+7*i)).toISOString().slice(0,10));
+  const weeks=dates.map((d,i)=>({date:d,p:Object.fromEntries(H.map(h=>[h[0],+(h[6]*(1+h[7]*i/4+.03*Math.sin(i*.5+h[8])+.015*Math.cos(i*.9+2*h[8]))).toFixed(2)]))}));
+  const q={a:80,b:300,c:15,d:50,e:25};
+  const ops=H.map(h=>({date:dates[0],type:'buy',hid:h[0],qty:q[h[0]],price:weeks[0].p[h[0]],fee:2.5}));
+  ops.push({date:dates[25],type:'buy',hid:'a',qty:20,price:weeks[25].p.a,fee:2.5},{date:dates[40],type:'buy',hid:'c',qty:5,price:weeks[40].p.c,fee:2.5},{date:dates[50],type:'sell',hid:'b',qty:60,price:weeks[50].p.b,fee:2.5});
+  return{sample:1,holdings:H.map(h=>({id:h[0],name:h[1],tk:h[2],isin:h[3],cl:h[4],tg:h[5]})),weeks,ops,trades:{c0:1000,list:[120,-80,200,150,-60]}};
+}
+function load(){try{const r=localStorage.getItem('pf2');if(r)return JSON.parse(r)}catch(e){}return empty()}
+function empty(){return{holdings:[],weeks:[],ops:[],trades:{c0:1000,list:[]}}}
+function save(){try{localStorage.setItem('pf2',JSON.stringify(S))}catch(e){}}
+
+const W=()=>S.weeks.slice().sort((a,b)=>a.date<b.date?-1:1);
+const last=()=>{const w=W();return w[w.length-1]||{date:'',p:{}}};
+const qty=(id,d)=>S.ops.filter(o=>o.hid===id&&(!d||o.date<=d)).reduce((s,o)=>s+(o.type==='buy'?o.qty:-o.qty),0);
+const inv=d=>S.ops.filter(o=>o.date<=d).reduce((s,o)=>s+(o.type==='buy'?o.qty*o.price+o.fee:-(o.qty*o.price-o.fee)),0);
+const val=w=>S.holdings.reduce((s,h)=>s+qty(h.id,w.date)*(w.p[h.id]||0),0);
+function hs(h){const q=qty(h.id),b=S.ops.filter(o=>o.hid===h.id&&o.type==='buy'),bq=b.reduce((s,o)=>s+o.qty,0),bc=b.reduce((s,o)=>s+o.qty*o.price+o.fee,0),pmc=bq?bc/bq:0,pr=last().p[h.id]||0;return{q,pmc,pr,cost:q*pmc,v:q*pr,pl:q*(pr-pmc)}}
+const total=()=>S.holdings.reduce((s,h)=>s+hs(h).v,0);
+
+function donut(items,tot){
+  let off=25,segs='';
+  items.forEach((it,i)=>{const p=it.v/tot*100;segs+=`<circle cx="21" cy="21" r="15.9155" fill="none" stroke="${COL[i%6]}" stroke-width="5" stroke-dasharray="${Math.max(0,p-.6)} ${100-p+.6}" stroke-dashoffset="${off}"/>`;off-=p});
+  return `<svg viewBox="0 0 42 42" style="width:190px;display:block;margin:6px auto"><circle cx="21" cy="21" r="15.9155" fill="none" stroke="var(--line)" stroke-width="5"/>${segs}<text x="21" y="21.5" text-anchor="middle" font-size="4.6" font-weight="800" fill="var(--ink)">${eur0(tot)}</text><text x="21" y="26" text-anchor="middle" font-size="2.6" fill="var(--mute)">valore totale</text></svg>`;
+}
+function line(pts,fmt,zero,ef){
+  const w=340,h=160,l=50,r=8,t=8,b=20,ys=pts.map(p=>p.y);
+  let mn=Math.min(...ys,zero?0:Infinity),mx=Math.max(...ys,zero?0:-Infinity);if(mx==mn)mx=mn+1;const pad=(mx-mn)*.08;mn-=pad;mx+=pad;
+  const X=i=>l+(w-l-r)*i/Math.max(1,pts.length-1),Y=y=>t+(h-t-b)*(1-(y-mn)/(mx-mn));
+  const d=pts.map((p,i)=>`${i?'L':'M'}${X(i).toFixed(1)} ${Y(p.y).toFixed(1)}`).join('');
+  const z=mn<0&&mx>0?`<line x1="${l}" x2="${w-r}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--line)" stroke-dasharray="3 3"/>`:'';
+  const T=(y,v)=>`<text x="${l-6}" y="${y+4}" text-anchor="end" font-size="10" fill="var(--mute)">${fmt(v)}</text>`;
+  return `<svg viewBox="0 0 ${w} ${h}" style="width:100%">${z}<path d="${d}L${X(pts.length-1)} ${h-b}L${l} ${h-b}Z" fill="var(--acc)" opacity=".1"/><path d="${d}" fill="none" stroke="var(--acc)" stroke-width="2.2" stroke-linejoin="round"/>${T(Y(mx-pad),mx-pad)}${T(Y(mn+pad),mn+pad)}${ef?`<circle cx="${X(pts.length-1)}" cy="${Y(ys[ys.length-1])}" r="4" fill="var(--acc)"/><text x="${w-r}" y="${Math.max(12,Y(ys[ys.length-1])-9)}" text-anchor="end" font-size="12" font-weight="800" fill="var(--ink)">${ef(ys[ys.length-1])}</text>`:''}<text x="${l}" y="${h-4}" font-size="10" fill="var(--mute)">${dm(pts[0].x)}</text><text x="${w-r}" y="${h-4}" text-anchor="end" font-size="10" fill="var(--mute)">${dm(pts[pts.length-1].x)}</text></svg>`;
+}
+const seg=(opts,cur,fn)=>`<div class="seg">${opts.map(o=>`<button class="${o[0]==cur?'on':''}" onclick="${fn}('${o[0]}')">${o[1]}</button>`).join('')}</div>`;
+
+function home(){
+  if(!S.holdings.length)return emptyHome();
+  const tot=total(),ws=W(),lw=last(),ivd=inv(lw.date),pl=tot-ivd,prev=ws[ws.length-2],dw=prev?tot-val(prev):0;
+  let items=S.holdings.map(h=>({n:h.name,v:hs(h).v}));
+  if(grp==='c'){const m={};S.holdings.forEach(h=>m[h.cl]=(m[h.cl]||0)+hs(h).v);items=Object.entries(m).map(([n,v])=>({n,v}))}
+  items.sort((a,b)=>b.v-a.v);
+  const D={'1s':7,'1m':30,'3m':91,'6m':182,'1a':365};let sl=ws;if(per!=='max'){const c=new Date(Date.parse(lw.date)-D[per]*864e5).toISOString().slice(0,10);sl=ws.filter(w=>w.date>=c);if(sl.length<2)sl=ws.slice(-2)}
+  const PL={'1s':'a 1 settimana','1m':'a 1 mese','3m':'a 3 mesi','6m':'a 6 mesi','1a':'a 1 anno','max':'dall’inizio dei dati'},v0=val(sl[0])||1,i0=inv(sl[0].date),pts=sl.map(w=>{const g=val(w)-v0-(inv(w.date)-i0);return{x:w.date,y:mode==='abs'?g:g/v0*100}}),gA=val(lw)-v0-(ivd-i0);
+  const fm=mode==='abs'?v=>eur0(v):v=>v.toFixed(1).replace('.',',')+'%';
+  const rb=S.holdings.map((h,i)=>{const v=hs(h).v,d=h.tg/100*tot-v,w=v/tot*100;return `<div class="row" style="display:block"><div style="display:flex;justify-content:space-between"><span><b>${h.name}</b></span><span class="${Math.abs(d)<tot*.01?'mute':d>0?'pos':'neg'}">${Math.abs(d)<tot*.01?'In linea':(d>0?'Compra ':'Vendi ')+eur0(Math.abs(d))}</span></div><div class="sm mute" style="display:flex;justify-content:space-between;align-items:center"><span>Attuale ${pc(w)} · target <input class="num" type="number" value="${h.tg}" onchange="setTg('${h.id}',this.value)"> %</span></div><div class="bar"><i style="width:${Math.min(100,w)}%;background:${COL[i%6]}"></i><u style="left:${h.tg}%"></u></div></div>`}).join('');
+  const sum=S.holdings.reduce((s,h)=>s+h.tg,0);
+  return `${S.sample?'<span class="sample">Dati di esempio</span>':''}<h1>Valore del portafoglio</h1><div class="big">${eur(tot)}</div>
+  <div class="sm"><span class="${cls(pl)}">${eur(pl)} (${pct(pl/ivd)})</span> <span class="mute">da inizio · settimana </span><span class="${cls(dw)}">${eur(dw)}</span></div>
+  <h2>Composizione</h2>${seg([['t','Per titolo'],['c','Per classe']],grp,'setGrp')}${donut(items,tot)}
+  ${items.map((it,i)=>`<div class="row"><span class="dot" style="background:${COL[i%6]}"></span><span class="g">${it.n}</span><span class="r"><b>${pc(it.v/tot*100)}</b> <span class="mute sm">${eur0(it.v)}</span></span></div>`).join('')}
+  <h2>Rendimento nel tempo</h2>${seg([['abs','Assoluto €'],['rel','Relativo %']],mode,'setMode')} <br>${seg([['1s','1S'],['1m','1M'],['3m','3M'],['6m','6M'],['1a','1A'],['max','Max']],per,'setPer')}
+  <div class="sm" style="margin:6px 0"><span class="mute">Rendimento ${PL[per]} </span><b class="${cls(gA)}">${eur(gA)}</b> <b class="${cls(gA)}">${pct(gA/v0)}</b></div>${line(pts,fm,true,mode==='abs'?eur:v=>pct(v/100))}
+  <h2>Ribilanciamento</h2><p class="sm mute" style="margin-top:-4px">Il segno nero sulla barra indica il target. Importi per tornare ai pesi desiderati senza nuovi versamenti.</p>${rb}
+  ${sum!==100?`<p class="sm neg">I target sommano ${sum}%: devono arrivare a 100%.</p>`:''}`;
+}
+function titoli(){
+  if(view==='new')return newForm();
+  if(view){const h=S.holdings.find(x=>x.id===view),s=hs(h),tot=total(),pts=W().filter(w=>w.p[h.id]).map(w=>({x:w.date,y:w.p[h.id]})),os=S.ops.map((o,i)=>({...o,i})).filter(o=>o.hid===h.id).sort((a,b)=>a.date<b.date?1:-1);
+    return `<button class="back" onclick="openH(null)">‹ Titoli</button><h1>${h.tk} · ${h.cl}</h1><div class="big" style="font-size:24px">${h.name}</div>
+    <div class="sm mute">${h.isin} · EUR</div>${editBlock(h)}<div style="margin:14px 0">${line(pts,v=>v.toFixed(1).replace('.',','),false,eur)}</div>
+    <div class="grid card"><div><span class="mute sm">Prezzo attuale</span><b>${eur(s.pr)}</b></div><div><span class="mute sm">Prezzo medio di carico</span><b>${eur(s.pmc)}</b></div>
+    <div><span class="mute sm">Quantità</span><b>${s.q}</b></div><div><span class="mute sm">Peso</span><b>${pc(s.v/tot*100)}</b></div>
+    <div><span class="mute sm">Capitale investito</span><b>${eur(s.cost)}</b></div><div><span class="mute sm">Valore attuale</span><b>${eur(s.v)}</b></div>
+    <div><span class="mute sm">Rendimento</span><b class="${cls(s.pl)}">${eur(s.pl)}</b></div><div><span class="mute sm">Rendimento %</span><b class="${cls(s.pl)}">${pct(s.pl/s.cost)}</b></div></div>
+    <h2>Operazioni</h2>${os.map(opRow).join('')}${delBlock(h)}`}
+  return `<h1>Titoli in portafoglio</h1><div class="big" style="font-size:24px;margin-bottom:8px">${S.holdings.length} componenti</div>`+S.holdings.map((h,i)=>{const s=hs(h);return `<div class="row" onclick="openH('${h.id}')" style="cursor:pointer"><span class="dot" style="background:${COL[i%6]}"></span><span class="g"><b>${h.name}</b><br><span class="mute sm">${h.tk} · ${s.q} quote · PMC ${eur(s.pmc)}</span></span><span class="r"><b>${eur0(s.v)}</b><br><span class="${cls(s.pl)} sm">${pct(s.pl/s.cost)}</span></span></div>`}).join('')+'<button class="btn ghost" onclick="openH(\'new\')">+ Aggiungi titolo</button>';
+}
+function registro(){
+  let body='';
+  const lw=last(),nd=lw.date?new Date(Date.parse(lw.date)+7*864e5).toISOString().slice(0,10):new Date().toISOString().slice(0,10);
+  if(reg==='agg'){
+    body=`<div class="card"><label>Data aggiornamento</label><input id="wd" type="date" value="${nd}">${S.holdings.map(h=>`<label>${h.name} (prezzo €)</label><input id="pp_${h.id}" inputmode="decimal" value="${lw.p[h.id]||''}">`).join('')}<button class="btn" onclick="saveWeek()">Salva aggiornamento</button></div>
+    <h2>Ultimi aggiornamenti</h2>${W().slice(-5).reverse().map(w=>{const v=val(w);return `<div class="row" onclick="loadWeek('${w.date}')" style="cursor:pointer"><span class="g">${w.date} <span class="mute sm">✎ modifica</span></span><span class="r"><b>${eur0(v)}</b> <span class="${cls(v-inv(w.date))} sm">${eur0(v-inv(w.date))}</span></span></div>`}).join('')}`;
+  }else if(reg==='flu'){
+    const os=S.ops.map((o,i)=>({...o,i})).sort((a,b)=>a.date<b.date?1:-1);
+    body=`<div class="card"><label>Data</label><input id="od" type="date" value="${nd}"><label>Tipo</label><select id="ot"><option value="buy">Acquisto</option><option value="sell">Vendita</option></select><label>Titolo</label><select id="oh">${S.holdings.map(h=>`<option value="${h.id}">${h.name}</option>`).join('')}</select>
+    <div class="grid"><div><label>Quantità</label><input id="oq" inputmode="decimal"></div><div><label>Prezzo €</label><input id="op" inputmode="decimal"></div></div><label>Commissioni €</label><input id="of" inputmode="decimal" value="2,5"><button class="btn" onclick="addOp()">Aggiungi movimento</button></div>
+    <h2>Flussi di cassa</h2>${os.map(o=>{const h=S.holdings.find(x=>x.id===o.hid),f=o.type==='buy'?-(o.qty*o.price+o.fee):o.qty*o.price-o.fee;return `<div class="row"><span class="g"><b>${o.type==='buy'?'Acquisto':'Vendita'}</b> ${h?h.tk:''}<br><span class="mute sm">${o.date} · ${o.qty} × ${eur(o.price)}</span></span><span class="r ${cls(f)}"><b>${eur(f)}</b></span><button class="back" style="padding:0" onclick="delOp(${o.i})" aria-label="Elimina">✕</button></div>`}).join('')}`;
+  }else{
+    body=`<div class="card"><p class="sm mute" style="margin-top:0">I dati restano solo su questo dispositivo. Copia il testo per fare un backup, incollalo per ripristinarlo.</p><textarea id="io" spellcheck="false">${JSON.stringify(S).replace(/&/g,'&amp;').replace(/</g,'&lt;')}</textarea><button class="btn" onclick="impo()">Importa dal testo incollato</button><button class="btn ghost" onclick="restore()">Carica dati di esempio</button>${ed==='w'?`<p class="sm neg">Cancellare tutti i dati? L’operazione non è reversibile.</p><button class="btn" style="background:var(--neg);color:#fff" onclick="wipe()">Sì, cancella tutto</button><button class="btn ghost" onclick="askEd(0)">Annulla</button>`:`<button class="btn ghost" style="color:var(--neg)" onclick="askEd('w')">Svuota e ricomincia</button>`}</div>`;
+  }
+  return `<h1>Registro</h1>${seg([['agg','Aggiornamento'],['flu','Flussi'],['dat','Dati']],reg,'setReg')}${body}`;
+}
+function stakes(){const L=S.trades.list,c=+S.trades.c0,f=n=>n<0?Math.max(0,c+L[n-1]):c+(L[n-1]>0?.5*L[n-1]:L[n-1]),s=L.map((_,n)=>n?Math.max(0,c+(L[n-1]>0?.5*L[n-1]:L[n-1])):c);return{s,next:L.length?Math.max(0,c+(L[L.length-1]>0?.5*L[L.length-1]:L[L.length-1])):c}}
+function trading(){
+  const T=S.trades,{s,next}=stakes(),tot=T.list.reduce((a,b)=>a+b,0),wins=T.list.filter(x=>x>0),bank=wins.reduce((a,b)=>a+b*.5,0);
+  return `<h1>Trading</h1><div class="sm mute">Prossimo stake</div><div class="big">${eur(next)}</div>
+  <p class="sm mute">Capitale iniziale + 50% del guadagno precedente. Dopo una perdita, la perdita si sottrae dal capitale iniziale.</p>
+  <div class="grid card"><div><span class="mute sm">Risultato totale</span><b class="${cls(tot)}">${eur(tot)}</b></div><div><span class="mute sm">Operazioni vincenti</span><b>${wins.length}/${T.list.length}</b></div><div><span class="mute sm">Messo da parte (50%)</span><b>${eur(bank)}</b></div><div><span class="mute sm">Capitale iniziale €</span><input type="number" value="${T.c0}" onchange="setC0(this.value)"></div></div>
+  <h2>Operazioni</h2>${T.list.map((r,i)=>`<div class="row"><span class="g"><b>#${i+1}</b> <span class="mute sm">stake ${eur(s[i])}</span></span><span class="r ${cls(r)}"><b>${eur(r)}</b><br><span class="sm">${pct(r/s[i])}</span></span></div>`).join('')}
+  <div class="card" style="margin-top:14px"><label>Esito dell’ultima operazione (€, negativo se perdita)</label><input id="tr" inputmode="decimal" placeholder="es. 150 oppure -70"><button class="btn" onclick="addTrade()">Aggiungi operazione</button><button class="btn ghost" onclick="delTrade()">Elimina ultima</button></div>
+  <div class="card" style="margin-top:14px"><label>Simulatore: e se il prossimo esito fosse…</label><input id="sim" inputmode="decimal" placeholder="es. 200" oninput="sim(this.value)"><div id="simo" class="sm mute" style="margin-top:8px">Inserisci un esito per vedere lo stake successivo.</div></div>`;
+}
+function newForm(){const cl=[...new Set(S.holdings.map(h=>h.cl))];
+  return `<button class="back" onclick="openH(null)">‹ Titoli</button><h1>Nuovo titolo</h1><div class="card"><label>Nome</label><input id="nn"><div class="grid"><div><label>Ticker</label><input id="nt"></div><div><label>ISIN (facoltativo)</label><input id="ni"></div></div><label>Classe</label><input id="nc" list="cls" placeholder="es. Azionario globale"><datalist id="cls">${cl.map(c=>`<option value="${c}">`).join('')}</datalist><label>Target %</label><input id="ng" inputmode="decimal" value="0"><h2 style="font-size:14px;margin:18px 0 0">Primo acquisto</h2><div class="grid"><div><label>Data</label><input id="nd" type="date" value="${last().date||new Date().toISOString().slice(0,10)}"></div><div><label>Quantità</label><input id="nq" inputmode="decimal"></div><div><label>Prezzo di acquisto €</label><input id="np" inputmode="decimal"></div><div><label>Commissioni €</label><input id="nf" inputmode="decimal" value="2,5"></div></div><label>Prezzo attuale € (se vuoto, uguale all’acquisto)</label><input id="nu" inputmode="decimal"><button class="btn" onclick="addH()">Aggiungi al portafoglio</button></div>`}
+function addH(){const n=$('#nn').value.trim(),q=num($('#nq').value),p=num($('#np').value);if(!n||!(q>0)||!(p>0))return;
+  const id='h'+Date.now(),d=$('#nd').value||last().date,cu=num($('#nu').value)||p;
+  S.holdings.push({id,name:n,tk:$('#nt').value.trim()||'—',isin:$('#ni').value.trim()||'—',cl:$('#nc').value.trim()||'Altro',tg:num($('#ng').value)||0});
+  S.ops.push({date:d,type:'buy',hid:id,qty:q,price:p,fee:num($('#nf').value)||0});
+  if(!S.weeks.length)S.weeks.push({date:d,p:{}});S.weeks.forEach(w=>{if(w.date>=d)w.p[id]=p});last().p[id]=cu;
+  S.sample=0;save();view=id;render();scrollTo(0,0)}
+function delBlock(h){return delAsk?`<div class="card" style="margin-top:22px"><p class="sm" style="margin-top:0">Eliminare ${h.name}? Verranno rimosse anche operazioni e prezzi storici.</p><button class="btn" style="background:var(--neg);color:#fff;margin-top:6px" onclick="delH('${h.id}')">Sì, elimina</button><button class="btn ghost" onclick="askDel(0)">Annulla</button></div>`:`<button class="btn ghost" style="margin-top:22px;color:var(--neg)" onclick="askDel(1)">Elimina titolo</button>`}
+function askDel(v){delAsk=v;render()}
+function delH(id){S.holdings=S.holdings.filter(h=>h.id!==id);S.ops=S.ops.filter(o=>o.hid!==id);S.weeks.forEach(w=>delete w.p[id]);S.sample=0;save();view=null;delAsk=0;render();scrollTo(0,0)}
+const esc=s=>String(s).replace(/"/g,'&quot;');
+function emptyHome(){return `<h1>Finanza</h1><div class="big" style="font-size:26px">Il portafoglio è vuoto</div><p class="mute">Aggiungi il primo titolo con il suo acquisto. Poi registra gli aggiornamenti settimanali dei prezzi.</p><button class="btn" onclick="openNew()">Aggiungi il primo titolo</button><button class="btn ghost" onclick="restore()">Prova con dati di esempio</button>`}
+function openNew(){tab='titoli';view='new';render()}
+function askEd(v){ed=v;render()}
+function editBlock(h){return ed==='h'?`<div class="card" style="margin:12px 0"><label>Nome</label><input id="eh_n" value="${esc(h.name)}"><div class="grid"><div><label>Ticker</label><input id="eh_t" value="${esc(h.tk)}"></div><div><label>ISIN</label><input id="eh_i" value="${esc(h.isin)}"></div></div><label>Classe</label><input id="eh_c" value="${esc(h.cl)}"><label>Target %</label><input id="eh_g" inputmode="decimal" value="${h.tg}"><button class="btn" onclick="saveH('${h.id}')">Salva modifiche</button><button class="btn ghost" onclick="askEd(0)">Annulla</button></div>`:`<button class="back" style="padding:8px 0 0" onclick="askEd('h')">✎ Modifica dati</button>`}
+function saveH(id){const h=S.holdings.find(x=>x.id===id);h.name=$('#eh_n').value.trim()||h.name;h.tk=$('#eh_t').value.trim()||'—';h.isin=$('#eh_i').value.trim()||'—';h.cl=$('#eh_c').value.trim()||'Altro';h.tg=num($('#eh_g').value)||0;S.sample=0;save();ed=0;render()}
+function opRow(o){const t=o.type==='buy';if(ed==='o'+o.i)return `<div class="card" style="margin:8px 0"><div class="grid"><div><label>Data</label><input id="eo_d" type="date" value="${o.date}"></div><div><label>Tipo</label><select id="eo_t"><option value="buy" ${t?'selected':''}>Acquisto</option><option value="sell" ${t?'':'selected'}>Vendita</option></select></div><div><label>Quantità</label><input id="eo_q" inputmode="decimal" value="${o.qty}"></div><div><label>Prezzo €</label><input id="eo_p" inputmode="decimal" value="${o.price}"></div></div><label>Commissioni €</label><input id="eo_f" inputmode="decimal" value="${o.fee}"><button class="btn" onclick="saveOp(${o.i})">Salva</button><button class="btn ghost" onclick="askEd(0)">Annulla</button></div>`;
+  return `<div class="row"><span class="g">${t?'Acquisto':'Vendita'}<br><span class="mute sm">${o.date}</span></span><span class="r">${o.qty} × ${eur(o.price)}<br><span class="mute sm">comm. ${eur(o.fee)}</span></span><button class="back" style="padding:0" onclick="askEd('o${o.i}')" aria-label="Modifica">✎</button></div>`}
+function saveOp(i){const q=num($('#eo_q').value),p=num($('#eo_p').value),d=$('#eo_d').value;if(!d||!(q>0)||!(p>0))return;Object.assign(S.ops[i],{date:d,type:$('#eo_t').value,qty:q,price:p,fee:num($('#eo_f').value)||0});S.sample=0;save();ed=0;render()}
+function loadWeek(d){const w=S.weeks.find(x=>x.date===d);if(!w)return;$('#wd').value=d;S.holdings.forEach(h=>{$('#pp_'+h.id).value=w.p[h.id]||''});scrollTo(0,0)}
+function wipe(){S=empty();save();ed=0;tab='home';render()}
+function render(){
+  $('#app').innerHTML={home,titoli,registro,trading}[tab]();
+  $('#nav').innerHTML=[['home','Home'],['titoli','Titoli'],['registro','Registro'],['trading','Trading']].map(t=>`<button class="${t[0]==tab?'on':''}" onclick="go('${t[0]}')">${t[1]}</button>`).join('');
+}
+const num=v=>parseFloat(String(v).replace(',','.'));
+function go(t){tab=t;view=null;ed=0;render();scrollTo(0,0)}
+function openH(id){view=id;delAsk=0;ed=0;render();scrollTo(0,0)}
+function setGrp(v){grp=v;render()}function setMode(v){mode=v;render()}function setPer(v){per=v;render()}function setReg(v){reg=v;render()}
+function setTg(id,v){S.holdings.find(h=>h.id===id).tg=num(v)||0;save();render()}
+function saveWeek(){const d=$('#wd').value;if(!d)return;const p={};S.holdings.forEach(h=>p[h.id]=num($('#pp_'+h.id).value)||0);S.weeks=S.weeks.filter(w=>w.date!==d);S.weeks.push({date:d,p});S.sample=0;save();reg='agg';render()}
+function addOp(){const o={date:$('#od').value,type:$('#ot').value,hid:$('#oh').value,qty:num($('#oq').value),price:num($('#op').value),fee:num($('#of').value)||0};if(!o.date||!(o.qty>0)||!(o.price>0))return;S.ops.push(o);S.sample=0;save();render()}
+function delOp(i){S.ops.splice(i,1);save();render()}
+function setC0(v){S.trades.c0=num(v)||0;save();render()}
+function addTrade(){const v=num($('#tr').value);if(isNaN(v))return;S.trades.list.push(v);save();render()}
+function delTrade(){S.trades.list.pop();save();render()}
+function sim(v){const x=num(v),c=+S.trades.c0;$('#simo').textContent=isNaN(x)?'Inserisci un esito per vedere lo stake successivo.':'Stake successivo: '+eur(Math.max(0,c+(x>0?.5*x:x)))+(x>0?' · messi da parte '+eur(.5*x):'')}
+function impo(){try{const o=JSON.parse($('#io').value);if(!Array.isArray(o.holdings)||!Array.isArray(o.ops)||!Array.isArray(o.weeks))throw 0;S=o;save();tab='home';render()}catch(e){alert('Testo non valido: incolla il backup completo.')}}
+function restore(){S=sample();save();tab='home';render()}
+render();
+</script></body></html>
